@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1424">
+<title>New Frontier</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<header>
+  <div class="logo"><img src="./icon-192.png" alt="" width="34" height="34">New<span>Frontier</span></div>
+  <nav>
+    <a href="#play" data-v="play">Play</a>
+    <a href="#lobby" data-v="lobby">Lobby</a>
+    <a href="#setup" data-v="setup">Create table</a>
+    <a href="#ranks" data-v="ranks">Rankings</a>
+    <a href="#player" data-v="player">Profile</a>
+  </nav>
+</header>
+
+<section id="play" class="view">
+  <div id="game" class="idle">
+    <div id="table" hidden><div id="tpl"></div>
+      <div id="tools">
+      <button id="chatBtn" aria-label="Chat with the table">Chat</button>
+      <button id="rulesBtn">Rules</button>
+      <button id="leaveBtn">Leave</button>
+    </div>
+    </div>
+    <div id="side">
+      <div class="talkhead"><h3>Table chat</h3><button id="talkClose" class="iconbtn" aria-label="Close chat">✕</button></div>
+      <div class="feed" id="gchat" aria-live="polite"></div>
+      <form class="say" id="gsay"><input id="gmsg" maxlength="300" placeholder="Message the table" aria-label="Message the table"><button class="pri">Send</button></form>
+      <div class="emotes" id="gemo"><button>Good luck</button><button>Nice build</button><button>Ouch</button><button>Good game</button></div>
+    </div>
+    <div id="rotate"><div><svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M7 2h10v20H7zM11 18h2"/><path d="M20 9a8 8 0 0 1 0 6" /></svg><p>Turn your phone sideways to see the island.</p></div></div>
+    <div id="waiting" hidden><div class="card"><h3 id="wTitle">Waiting for players</h3><div id="wSeats" class="tables"></div><ul id="wRules" class="note"></ul><p class="note" id="wRank"></p>
+      <div class="row" id="wHost"><button id="wBot">Add a bot</button><select id="wLvl" aria-label="Bot level"></select><button class="pri" id="wStart">Start the game</button></div><p class="note" id="wNote" style="margin:0"></p>
+      <div class="row"><span id="wInvite"></span><button id="wLeave">Leave table</button></div></div></div>
+    <div id="empty"><div><img src="./icon-512.png" alt=""><h2>No game running</h2><p class="note">Jump into a quick match or set a table for the family.</p><div class="row" style="justify-content:center"><a href="#lobby"><button class="pri" tabindex="-1">Go to the lobby</button></a><a href="#setup"><button tabindex="-1">Create a table</button></a></div></div></div>
+  </div>
+</section>
+
+<section id="lobby" class="view"><div class="band">
+  <div class="hero"><img src="./icon-512.png" alt="" class="heromark" width="150" height="150"><div><h1>New<span>Frontier</span></h1><p>Settle a fresh island. Build roads, towns and cities, trade timber, concrete, power, food and steel, dodge the Blackout, and be the first to 10 points.</p></div></div>
+  <p class="note" id="lobbyState">Connecting…</p>
+  <div class="card ranked">
+    <div class="rkhead"><h3>Quick match</h3><a href="#ranks" class="note">Rankings</a></div>
+    <div class="rkchips" id="rkChips" aria-label="Your ratings"></div>
+    <div class="rkrow">
+      <label class="field"><span>Players</span><select id="qmSize"><option value="3">3</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option></select></label>
+      <label class="field"><span>Bots fill empty seats</span><select id="qmDiff"></select></label>
+      <button class="pri big" id="quick">Find a match</button>
+    </div>
+    <p class="note" style="margin:0">Quick matches are the official 10-point game: the Frontier ladder for 3–4 players, the Big Island ladder for 5–6. Joins an open table or opens one; start right away to play bots. Ratings move only when two or more people play.</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Open tables</h3><div class="tables" id="openTables"></div></div>
+    <div class="card"><h3>Games in progress</h3><div class="tables" id="liveTables"></div><p class="note" style="margin:0">Games can't be watched. Only the players at the table see the board.</p></div>
+    <div class="card">
+      <h3>Lobby chat</h3>
+      <div class="feed" id="lchat" aria-live="polite"></div>
+      <form class="say" id="lsay"><input id="lmsg" maxlength="300" placeholder="Say hi to the lobby" aria-label="Message the lobby"><button class="pri">Send</button></form>
+      <p class="note" id="online" style="margin:0"></p>
+    </div>
+    <div class="card">
+      <h3>Lobby voice</h3>
+      <div class="vc" id="vc"></div>
+      <div class="row"><button id="vjoin">Join voice</button><button id="lptt" hidden>Hold to talk</button></div>
+      <p class="note" id="vnote">Lobby voice is push-to-talk. At a table you get voice and cameras.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="setup" class="view"><div class="band">
+  <h2>Create a table</h2>
+  <p class="note">You're the host. Pick the goal, how many players sit down (3 to 6) and how strong the bots are. The official 10-point game can be ranked; the other goals and house rules play casual.</p>
+  <div class="modes" id="modeCards" role="radiogroup" aria-label="Goal"></div>
+  <div class="setup">
+    <div class="card cols" id="form"></div>
+    <div class="card sum"><h3>Rules summary</h3><div id="sumStatus" class="status"></div><ul id="sumList"></ul>
+      <button class="pri big" id="create">Create table</button></div>
+  </div>
+</div></section>
+
+<section id="player" class="view"><div class="band">
+  <h2>Your profile</h2>
+  <p class="note">Your name and sign-in come from your game launcher. Audio and video settings come from your launcher and are shared by every game.</p>
+  <div class="grid2">
+    <div class="card"><h3>Identity</h3>
+      <div class="row" style="gap:16px"><span id="pAv" class="bigav"></span><div><b id="pName" style="font-size:20px"></b><div class="note">From your launcher account</div></div></div>
+      <div class="stats" id="pStats"></div>
+      <p class="note" style="margin:0" id="saveState">Saved to your launcher account.</p>
+    </div>
+    <div class="card"><h3>Audio and video</h3>
+      <div id="avSum"></div>
+      <button id="avOpen">Audio &amp; video settings</button>
+      <p class="note" style="margin:0">Your microphone, speakers, camera, volumes and push-to-talk are set once in the launcher and used by every game. Changes apply right away, even mid-game.</p>
+    </div>
+    <div class="card"><h3>Device and layout</h3>
+      <div class="status cs" id="devInfo"></div>
+      <label class="field"><span>Layout</span><select id="selLay"><option value="auto">Automatic</option><option value="desktop">Computer</option><option value="tablet">Tablet</option><option value="phone">Phone</option></select></label>
+      <p class="note" style="margin:0">On a phone, menus are upright and the game plays sideways. Automatic picks the best fit for each device.</p>
+    </div>
+  </div>
+</div></section>
+
+<section id="ranks" class="view"><div class="band">
+  <h2>Rankings</h2>
+  <div class="seg" id="ladTabs" style="margin-top:16px"></div>
+  <div class="grid2">
+    <div class="card" id="profile"></div>
+    <div class="card"><h3>Leaderboard</h3><div class="scroll"><table id="lb"></table></div><p class="note" id="lbNote"></p></div>
+  </div>
+  <div class="card" style="margin-top:20px"><h3>Recent games</h3><div class="scroll"><table id="recent"></table></div></div>
+</div></section>
+
+<div class="modal" id="M" hidden></div>
+<div id="toast" hidden></div>
+<div id="login" hidden><div class="box"><img src="./icon-512.png" alt="" width="180" height="180" class="loginmark" style="border-radius:28px"><h1>New<span>Frontier</span></h1><p id="loginMsg">Open the game from your game launcher to sign in.</p>
+  <form id="devLogin" class="say" hidden><input id="devName" maxlength="24" placeholder="Your name (dev sign-in)" aria-label="Your name"><button class="pri">Play</button></form></div></div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>
