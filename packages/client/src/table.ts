@@ -10,6 +10,22 @@ import { $, $$, ask, closeModal, esc, initials, toast } from './ui.js';
 import { voice } from './voice.js';
 import { bridge } from './launcher-bridge.js';
 import { av } from './launcher-av.js';
+import { dice, gameLook, onLooksChange, shade, styleTag, tableTheme, wantLooks } from './cosmetics.js';
+
+// ---- Locker looks: each settler's New Frontier town set (roofs and window light), the roller's dice, the host's table theme.
+const seatId = (i: number) => { const s = TI?.seats[i]; return s && !s.bot ? s.id : null; };
+function townLook(i: number): { roof: string; win: string } {
+  const g = gameLook(seatId(i));
+  return g && g.a.length >= 3 ? { roof: String(g.a[1]), win: String(g.a[2]) } : { roof: '#0b1424', win: '#fff6c4' };
+}
+function lookCss(roller: number) {
+  wantLooks(TI?.seats.filter(s => !s.bot).map(s => s.id) ?? []);
+  tableTheme(TI?.seats.find(s => s.host && !s.bot)?.id, (t, felt) => `div[style*="#1b2d52,#0d1730 60%"] { background: radial-gradient(ellipse at 50% 40%, ${shade(felt, 0.1)}, ${shade(felt, -0.4)} 60%, ${shade(t.room, -0.6)}) !important; }`);
+  const d = dice(seatId(roller));
+  styleTag('nfDice', d ? `div[style*="#ffffff,#dfe7f2"] { background: linear-gradient(145deg, ${shade(d.face, 0.25)}, ${d.face}) !important; border-color: ${d.edge} !important; }
+div[style*="#ffffff,#dfe7f2"] > span { background: ${d.pip} !important; }` : null);
+}
+onLooksChange(() => { if (TI?.view) render(); });
 
 let room: Room | null = null;
 let TI: TableInfo | null = null;
@@ -194,6 +210,7 @@ function vals(v: GameView): Record<string, any> {
   const myRes = Y?.res ?? { timber: 0, concrete: 0, power: 0, food: 0, steel: 0 };
   const myTotal = RES.reduce((a, r) => a + myRes[r], 0);
   const V: Record<string, any> = {};
+  lookCss(v.turn);
   const set = (o: Partial<typeof ui>) => { Object.assign(ui, o); render(); };
 
   // ---- top bar
@@ -291,7 +308,7 @@ function vals(v: GameView): Record<string, any> {
       up: `position:absolute;left:-${vv.city ? 50 : 42}px;top:-${vv.city ? 132 : 80}px;width:${vv.city ? 100 : 84}px;height:${vv.city ? 136 : 84}px;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 4px 0 #0b1424);${B}`,
       inner: `width:100%;height:100%;${dn ? 'animation:nfDrop .75s cubic-bezier(.3,1.5,.5,1)' : ''}`,
       ring: dn ? `position:absolute;left:-60px;top:-26px;width:120px;height:52px;border-radius:50%;border:3px solid ${col};animation:nfRing .8s ease-out forwards` : 'display:none',
-      town: !vv.city, city: vv.city, c: col,
+      town: !vv.city, city: vv.city, c: col, ...townLook(vv.owner),
     });
   });
   const hv = mode === 'town' || mode === 'city' ? Y?.hotV ?? [] : [];
