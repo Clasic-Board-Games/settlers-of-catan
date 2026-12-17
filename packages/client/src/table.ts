@@ -10,6 +10,7 @@ import { $, $$, ask, closeModal, esc, initials, toast } from './ui.js';
 import { voice } from './voice.js';
 import { bridge } from './launcher-bridge.js';
 import { av } from './launcher-av.js';
+import { turnAlerts } from './launcher-turn.js';
 
 let room: Room | null = null;
 let TI: TableInfo | null = null;
@@ -65,6 +66,7 @@ export async function enter(r: Room) {
 }
 
 export async function leave(goLobby = true) {
+  turnAlerts.report(null);
   const r = room;
   room = null; TI = null; forget(); bridge.setTable(null);
   await voice.leave();
@@ -81,6 +83,7 @@ export async function tryResume() {
 }
 
 function renderEmpty() {
+  turnAlerts.report(null);
   $('#empty').hidden = false; $('#waiting').hidden = true; $('#table').hidden = true;
   $('#game').classList.add('idle'); document.body.classList.remove('talk', 'ingame');
 }
@@ -170,9 +173,12 @@ function render() {
   const v = TI.view;
   $('#table').hidden = !v;
   $('#game').classList.toggle('idle', !v); document.body.classList.toggle('ingame', !!v);
-  if (!v) return;
+  if (!v) { turnAlerts.report(null); return; }
   ensureTpl();
   tpl!.render(vals(v));
+  // Turn alerts: setup placements, normal turns and special builds each count as a turn.
+  const seat = v.phase === 'special' ? v.builder : v.turn, cur = seat >= 0 ? v.players[seat] : null, me = you();
+  turnAlerts.report(TI.status === 'playing' && !v.over && cur ? { key: `${v.phase}:${v.turnNo}:${v.setupStep}:${seat}`, isMe: me !== null && seat === me, name: cur.name } : null);
   placeVideos();
   reportTable();
 }
