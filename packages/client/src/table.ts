@@ -12,6 +12,7 @@ import { bridge } from './launcher-bridge.js';
 import { av } from './launcher-av.js';
 import { turnAlerts } from './launcher-turn.js';
 import { dice, gameLook, onLooksChange, shade, styleTag, tableTheme, wantLooks } from './cosmetics.js';
+import { rankDelta, rankTag } from './rank-badge.js';
 
 // ---- Locker looks: each settler's New Frontier town set (roofs and window light), the roller's dice, the host's table theme.
 const seatId = (i: number) => { const s = TI?.seats[i]; return s && !s.bot ? s.id : null; };
@@ -353,7 +354,7 @@ function vals(v: GameView): Record<string, any> {
     return {
       st: `position:absolute;left:${x}px;top:${y}px;width:${g.CAMW}px;z-index:30;border-radius:14px;overflow:hidden;background:#0b1424;border:3px solid ${isTurn ? p.color : '#2a3a55'};box-shadow:${isTurn ? `0 0 0 3px ${p.color}55,0 0 26px ${p.color}88` : '0 10px 24px rgba(0,0,0,.5)'};transition:box-shadow .3s,border-color .3s`,
       vid: `position:relative;height:${g.CAMH}px;overflow:hidden;${talking ? 'box-shadow:inset 0 0 0 3px #3fd68a' : ''}`,
-      seat: String(i), init: initials(p.name), bgc: FACE_BG[i % FACE_BG.length],
+      seat: String(i), pid: seatId(i) ?? '', init: initials(p.name), bgc: FACE_BG[i % FACE_BG.length],
       name: p.name + (mine ? ' (you)' : tag ? ` · ${tag}` : ''), dot: `width:10px;height:10px;border-radius:50%;flex:none;background:${p.color}`,
       vp: mine && Y ? Y.vp : p.vp, cards: p.cards, vent: p.ventures, crews: p.crews, road: p.road, lr: v.longest === i, la: v.army === i,
       talk: talking && !(mine && !voice.micOn), you: mine, other: !mine,
@@ -544,18 +545,18 @@ function vals(v: GameView): Record<string, any> {
   if (v.over && v.final) {
     V.overTitle = v.winner === me ? 'You built the frontier!' : `${v.players[v.winner].name} wins`;
     V.overReason = v.endReason;
-    const delta = (seat: number) => { const pid = result?.seats?.find((s: any) => s.seat === seat)?.playerId; const r = ratings?.ratings?.find((x: any) => x.playerId === pid); return r ? r.after - r.before : null; };
+    const delta = (seat: number) => { const pid = result?.seats?.find((s: any) => s.seat === seat)?.playerId; const r = ratings?.ratings?.find((x: any) => x.playerId === pid); return rankDelta(r); };
     V.overRows = v.final.map(fs => {
       const p = v.players[fs.seat], d = delta(fs.seat), lm = v.landmarks?.[fs.seat] ?? 0;
       const bits = [v.longest === fs.seat ? 'Longest Highway' : '', v.army === fs.seat ? 'Top Crew' : '', lm ? `${lm} Landmark${lm > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ');
       return {
-        place: fs.place, name: fs.seat === me ? 'You' : p.name, vp: fs.vp, bits, dot: `width:14px;height:14px;border-radius:50%;background:${p.color}`,
+        place: fs.place, pid: seatId(fs.seat) ?? '', name: fs.seat === me ? 'You' : p.name, vp: fs.vp, bits, dot: `width:14px;height:14px;border-radius:50%;background:${p.color}`,
         delta: d === null ? '' : `${d >= 0 ? '+' : ''}${d}`, dstyle: `width:44px;text-align:right;font:800 13px Inter,sans-serif;color:${d === null ? '#93a5c4' : d >= 0 ? '#3fd68a' : '#ff8095'}`,
         rowSt: `display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;font:700 15px Inter,sans-serif;color:#eef4ff;background:${fs.place === 1 ? '#3a2f0c' : '#111a2b'};border:2px solid ${fs.place === 1 ? '#ffd23f' : '#1f2b40'}`,
       };
     });
     const humans = TI!.seats.filter(s => !s.bot).length;
-    V.overNote = !result ? '' : result.ranked ? (!ratings ? 'Sending the result to your launcher…' : ratings.ratings?.length ? 'Ratings updated by your launcher.' : humans < 2 ? 'Saved as a win or loss. Ratings only move when two or more people play.' : 'Saved by your launcher.') : 'Casual game: wins and losses count, ratings do not change.';
+    V.overNote = !result ? '' : result.ranked ? (!ratings ? 'Sending the result to your launcher…' : ratings.ratings?.length ? 'Ranks updated by your launcher.' : humans < 2 ? 'Saved as a win or loss. Ranks only move when two or more people play.' : 'Saved by your launcher.') : 'Casual game: wins and losses count, ranks do not change.';
   }
   V.isHost = !!TI!.seats[me]?.host;
   V.again = () => room?.send('rematch');
@@ -634,14 +635,14 @@ function renderWaiting() {
   const invited = bridge.invited(t.roomId, t.seats.map(s => s.id)).filter(i => i.status !== 'declined').length;
   const host = t.seats[t.you ?? -1]?.host;
   $('#wTitle').textContent = `${t.settings.name}: waiting for players`;
-  put('#wSeats', t.seats.map((s, i) => `<div class="seatrow"><span class="lb-who"><span class="dot ${s.connected ? '' : 'off'}"></span>${s.bot ? '' : bridge.avatarImg(s.id, s.name)}${esc(s.name)}${s.bot ? ` <span class="note">${s.level} bot</span>` : ''}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
+  put('#wSeats', t.seats.map((s, i) => `<div class="seatrow"><span class="lb-who"><span class="dot ${s.connected ? '' : 'off'}"></span>${s.bot ? '' : bridge.avatarImg(s.id, s.name) + rankTag(s.id)}${esc(s.name)}${s.bot ? ` <span class="note">${s.level} bot</span>` : ''}${s.host ? ' <span class="tag">host</span>' : ''}</span>${host && s.bot ? `<button class="pm" data-rm="${i}">Remove</button>` : ''}</div>`).join('') +
     bridge.invitedHtml(t.roomId, t.seats.map(s => s.id)) +
     Array.from({ length: Math.max(0, t.settings.players - t.seats.length - invited) }, () => '<div class="seatrow note">Open seat: a bot takes it if you start now</div>').join(''));
   $('#wRules').innerHTML = t.summary.slice(0, 5).map(x => `<li>${esc(x)}</li>`).join('');
   $('#wHost').hidden = !host;
   put('#wInvite', bridge.inviteButtonHtml('Invite family'));
   $('#wNote').textContent = host ? 'Family members can join from the lobby. Start now to fill empty seats with bots.' : 'Waiting for the host to start.';
-  $('#wRank').textContent = t.ladder ? `Ranked on the ${t.ladder === 'big' ? 'Big Island' : 'Frontier'} ladder. Ratings move only when two or more people play.` : `${GOALS[t.settings.goal].label}: casual, ratings do not change.`;
+  $('#wRank').textContent = t.ladder ? `Ranked on the ${t.ladder === 'big' ? 'Big Island' : 'Frontier'} ladder. Ranks move only when two or more people play.` : `${GOALS[t.settings.goal].label}: casual, ranks do not change.`;
 }
 
 /* ------------------------------------------------------------------ setup */
